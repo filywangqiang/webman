@@ -11,7 +11,8 @@ use MongoDB\Laravel\Eloquent\Builder as MongoEloquentBuilder;
 class ClubRepository
 {
     /**
-     * 閸掓銆冩い鐢告付鐟曚浇绻戦崶鐐垫畱鐎涙顔岄梿鍡楁値閵?     */
+     * 列表接口返回时从俱乐部模型中选取的字段（白名单）。
+     */
     private const LIST_COLUMNS = [
         'id',
         'name',
@@ -27,7 +28,8 @@ class ClubRepository
     ];
 
     /**
-     * 閼惧嘲褰囬崚鍡涖€夐崚妤勩€冮弫鐗堝祦閵?     */
+     * 分页查询俱乐部列表。
+     */
     public function getList(ClubSearchDto $searchDto, array $customMiniClubIds = []): array
     {
         return $this->buildQuery($searchDto, $customMiniClubIds)
@@ -40,15 +42,18 @@ class ClubRepository
     }
 
     /**
-     * 閼惧嘲褰囩粵娑⑩偓澶婃倵閻ㄥ嫭鈧粯鏆熼妴?     */
+     * 统计满足筛选条件的俱乐部总数。
+     */
     public function getTotal(ClubSearchDto $searchDto, array $customMiniClubIds = []): int
     {
         return $this->buildQuery($searchDto, $customMiniClubIds)->count();
     }
 
     /**
-     * 閼惧嘲褰囧鑼病缂佹垵鐣剧亸蹇曗柤鎼村繒娈戞穱鍙樼闁?ID 閸掓銆冮妴?     *
-     * 鏉╂瑤閲滈弫鐗堝祦娴兼艾鎮撻弮鍓佹暏娴?whereIn 閸?whereNotIn閿?     * 閹碘偓娴犮儱婀?service 娑擃厼褰ч弻銉ょ濞嗏槄绱濋崘宥咁槻閻劎绮伴崚妤勩€冮崪灞锯偓缁樻殶閺屻儴顕楅妴?     */
+     * 读取已绑定小程序（ThirdAuthInfo.type = mini）的俱乐部 ID，供列表筛选使用 whereIn / whereNotIn。
+     *
+     * Service 层结合 DTO 决定是否过滤；此处仅做 clubId 的规范化与去重。
+     */
     public function getCustomMiniClubIds(): array
     {
         $clubIds = ThirdAuthInfo::query()
@@ -76,15 +81,19 @@ class ClubRepository
     }
 
     /**
-     * 閺嬪嫬缂撴穱鍙樼闁劌鍨悰銊︾叀鐠囶潿鈧?     *
-     * Repository 鐠愮喕鐭楅幍鈧張澶嬪瘮娑斿懎鐪伴惄绋垮彠缂佸棜濡敍?     * - 閸忚渹缍嬮弻銉ユ憿娑?Model
-     * - Mongo 閺夆€叉閹簼绠為幏?     * - 濮濓絽鍨妴浣藉瘱閸ユ番鈧巩n/not in 缁涘鐓＄拠銏ｎ嚔濞?     */
+     * 按 ClubSearchDto 拼装俱乐部查询。
+     *
+     * 约定：Repository 只负责查询条件与 Mongo 能力封装，不对外暴露 Model 细节。
+     * - 条件集中在本方法，便于维护与复用
+     * - 使用 Mongo 支持的运算符（如正则匹配）
+     * - 「自定义小程序」通过俱乐部 ID 的 in / not in 子查询表达
+     */
     protected function buildQuery(ClubSearchDto $searchDto, array $customMiniClubIds = []): MongoEloquentBuilder
     {
         $query = Club::query();
 
-        if ($searchDto->hasTitle()) {
-            $query->where('name', 'regex', new Regex(preg_quote($searchDto->title, '/'), 'i'));
+        if ($searchDto->hasName()) {
+            $query->where('name', 'regex', new Regex(preg_quote($searchDto->name, '/'), 'i'));
         }
         if ($searchDto->hasAuthCode()) {
             $query->where('authCode', $searchDto->authCode);

@@ -4,8 +4,17 @@ services:
     build: .
     container_name: docker-webman
     restart: unless-stopped
+    depends_on:
+      - redis
     volumes:
       - "./:/app"
     ports:
       - "8787:8787"
     command: ["php", "start.php", "start" ]
+
+  redis:
+    image: redis:7-alpine
+    container_name: docker-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"

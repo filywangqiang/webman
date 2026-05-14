@@ -9,7 +9,7 @@ class ClubSearchDto
     public function __construct(
         public int $pageIndex = 0,
         public int $pageSize = 20,
-        public string $title = '',
+        public string $name = '',
         public string $authCode = '',
         public int $id = 0,
         public mixed $isSign = null,
@@ -31,7 +31,7 @@ class ClubSearchDto
         return new self(
             pageIndex: max(0, (int) $request->post('pageIndex', 0)),
             pageSize: max(1, min(100, (int) $request->post('pageSize', 20))),
-            title: trim((string) $request->post('title', '')),
+            name: trim((string) $request->post('name', '')),
             authCode: trim((string) $request->post('authCode', '')),
             id: (int) $request->post('id', 0),
             isSign: $request->post('isSign'),
@@ -50,9 +50,9 @@ class ClubSearchDto
         return $this->pageIndex * $this->pageSize;
     }
 
-    public function hasTitle(): bool
+    public function hasName(): bool
     {
-        return $this->title !== '';
+        return $this->name !== '';
     }
 
     public function hasAuthCode(): bool

@@ -3,15 +3,19 @@
 namespace app\controller;
 
 use app\middleware\ResolveClubTenantMiddleware;
+use app\model\Account;
 use app\model\Member;
 use app\tenant\SplitClubMongoResolver;
 use app\tenant\TenantContext;
 use app\tenant\TenantMongo;
 use support\annotation\Middleware;
 use support\annotation\route\Get;
+use support\annotation\route\Post;
 use support\annotation\route\RouteGroup;
 use support\Request;
 use support\Response;
+use app\model\Card;
+use support\Redis;
 
 #[Middleware(ResolveClubTenantMiddleware::class)]
 #[RouteGroup('/clubs/{clubId}')]
@@ -25,7 +29,7 @@ class MemberController
         $target = (new SplitClubMongoResolver())->resolve($clubId, 'mg_member');
 
         // Response 层统一返回普通数组，避免直接把模型对象交给 JSON 序列化。
-        $rows = Member::forClub(2423)
+        $rows = Member::query()
             ->limit($limit)
             ->orderBy('id', 'desc')
             ->get(['id', 'realname', 'category', 'realavatar', 'phone', 'gender'])
@@ -49,12 +53,12 @@ class MemberController
         $currentRows = Member::query()
             ->limit($limit)
             ->get()
-            ->map(static fn ($row) => self::onlyRawAttributes($row->getAttributes(), ['id', 'realname', 'phone', 'gender']))
+            ->map(static fn($row) => self::onlyRawAttributes($row->getAttributes(), ['id', 'realname', 'phone', 'gender']))
             ->all();
         $targetRows = $targetMembers->query()
             ->limit($limit)
             ->get()
-            ->map(static fn ($row) => self::onlyRawAttributes($row->getAttributes(), ['id', 'realname', 'phone', 'gender']))
+            ->map(static fn($row) => self::onlyRawAttributes($row->getAttributes(), ['id', 'realname', 'phone', 'gender']))
             ->all();
 
         return json([
@@ -83,5 +87,70 @@ class MemberController
         }
 
         return $picked;
+    }
+
+
+    #[Post('/getOne')]
+    public function getOne(Request $request): Response
+    {
+        $member = Member::query()
+            ->where('id', (int)$request->post('id'))
+            ->first(['id', 'userId', 'realname', 'category', 'realavatar', 'phone', 'gender']);
+        if (!$member) {
+            return json([
+                'code' => 1,
+                'msg' => 'member not founderee' . $request->post('id'),
+                'data' => [],
+            ]);
+        }
+        return json([
+            'code' => 0,
+            'msg' => 'success',
+            'data' => [
+                'member' => $member->toArray(),
+                'account' => $member->account ? $member->account->nickname : null,
+            ]
+        ]);
+    }
+
+    #[Get('/getList')]
+    public function getList(Request $request): Response
+    {
+        $member = Member::query()
+            ->with(['card:id,memberId,title,days,category,count,money,insertTime,cType'])
+            ->limit(20)
+            ->orderBy('id', 'desc')
+            ->get(['id', 'userId', 'realname', 'category', 'realavatar', 'phone', 'gender']);
+        if (!$member) {
+            return json([
+                'code' => 1,
+                'msg' => 'member not founderee' . $request->post('id'),
+                'data' => [],
+            ]);
+        }
+        return json([
+            'code' => 0,
+            'msg' => 'success',
+            'data' => $member->toArray()
+        ]);
+    }
+
+    #[Get('/getCardList')]
+    public function getCardList(Request $request): Response
+    {
+        $pageIndex = $request->input('pageIndex', 1);
+        $pageSize = $request->input('pageSize', 20);
+        $card = Card::query()
+            ->with(['cardType:id,title'])
+            ->with(['record:insertTime,sType,amount,cardId'])
+            ->limit($pageSize)
+            ->offset(($pageIndex - 1) * $pageSize)
+            ->orderBy('id', 'desc')
+            ->get(['id', 'memberId', 'title', 'days', 'category', 'count', 'money', 'insertTime', 'cType']);
+        return json([
+            'code' => 0,
+            'msg' => 'success',
+            'data' => $card->toArray()
+        ]);
     }
 }
