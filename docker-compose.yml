@@ -1,4 +1,3 @@
-version: "3"
 services:
   webman:
     build: .
@@ -10,7 +9,7 @@ services:
       - "./:/app"
     ports:
       - "8787:8787"
-    command: ["php", "start.php", "start" ]
+    command: ["php", "start.php", "start"]
 
   redis:
     image: redis:7-alpine

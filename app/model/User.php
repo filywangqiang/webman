@@ -15,5 +15,7 @@ class User extends SystemMongoModel
 
     protected ?string $runtimeDatabaseName = 'fitonePanel';
 
-    protected $guarded = [];
+    protected $fillable = ['id', 'username', 'password', 'salt'];
+
+    protected $hidden = ['password', 'salt'];
 }

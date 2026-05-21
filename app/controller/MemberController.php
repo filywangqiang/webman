@@ -12,10 +12,12 @@ use support\annotation\Middleware;
 use support\annotation\route\Get;
 use support\annotation\route\Post;
 use support\annotation\route\RouteGroup;
+use support\Log;
 use support\Request;
 use support\Response;
 use app\model\Card;
 use support\Redis;
+use Jisheng100\Snowflake\Snowflake;
 
 #[Middleware(ResolveClubTenantMiddleware::class)]
 #[RouteGroup('/clubs/{clubId}')]
@@ -116,6 +118,8 @@ class MemberController
     #[Get('/getList')]
     public function getList(Request $request): Response
     {
+        $id = Snowflake::instance()->generateId();
+        Log::info("hello world");
         $member = Member::query()
             ->with(['card:id,memberId,title,days,category,count,money,insertTime,cType'])
             ->limit(20)
@@ -131,7 +135,8 @@ class MemberController
         return json([
             'code' => 0,
             'msg' => 'success',
-            'data' => $member->toArray()
+            'data' => $member->toArray(),
+            'id' => $id
         ]);
     }
 

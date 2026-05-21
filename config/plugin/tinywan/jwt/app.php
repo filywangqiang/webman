@@ -1,5 +1,5 @@
 <?php
-
+use app\model\User;
 return [
     'enable' => true,
     'jwt' => [
@@ -44,7 +44,9 @@ return [
 
         /** 用户信息模型 */
         'user_model' => function ($uid) {
-            return [];
+            return User::query()
+                ->where('id', $uid)
+                ->first(['id', 'username', 'password', 'salt', 'nickname']);
         },
 
         /** 是否支持 get 请求获取令牌 */

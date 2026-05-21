@@ -13,7 +13,6 @@ final class MongoConnectionDatabaseSwitcher
         $client = self::resolveClient($connection);
 
         $connection->setDatabase($client->getDatabase($databaseName));
-        $connection->setDatabaseName($databaseName);
 
         return $connection;
     }

@@ -2,11 +2,10 @@
 
 namespace app\model;
 
-use app\tenant\MongoConnectionDatabaseSwitcher;
+use app\tenant\TenantMongoConnectionFactory;
 use MongoDB\Laravel\Connection as MongoConnection;
 use MongoDB\Laravel\Eloquent\Builder as MongoEloquentBuilder;
 use RuntimeException;
-use support\Db;
 use support\MongoModel;
 
 /**
@@ -71,27 +70,13 @@ abstract class SystemMongoModel extends MongoModel
     }
 
     /**
-     * 获取连接时克隆基础连接，再切换到目标 database。
-     * 这样可避免直接污染全局连接对象的 database 状态。
+     * 获取连接时统一走 TenantMongoConnectionFactory：
+     * 同一请求内相同的 (connectionName, databaseName) 只克隆一次。
      */
     public function getConnection(): MongoConnection
     {
-        $baseConnection = Db::connection($this->getConnectionName());
-
-        if (! $baseConnection instanceof MongoConnection) {
-            throw new RuntimeException(sprintf(
-                'Connection "%s" is not a MongoDB connection.',
-                $this->getConnectionName()
-            ));
-        }
-
-        $databaseName = $this->resolveDatabaseName();
-
-        /** @var MongoConnection $connection */
-        $connection = clone $baseConnection;
-        MongoConnectionDatabaseSwitcher::applyDatabase($connection, $databaseName);
-
-        return $connection;
+        return (new TenantMongoConnectionFactory())
+            ->resolve($this->getConnectionName(), $this->resolveDatabaseName());
     }
 
     /**

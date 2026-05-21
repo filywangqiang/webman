@@ -3,9 +3,11 @@
 namespace app\admin\controller;
 
 use app\dto\ClubSearchDto;
+use app\middleware\AuthorizationMiddleware;
 use app\model\Club;
 use app\service\ClubService;
 use DI\Attribute\Inject;
+use support\annotation\Middleware;
 use support\annotation\route\Post;
 use support\annotation\route\RouteGroup;
 use support\Request;
@@ -13,6 +15,7 @@ use support\Response;
 use app\model\Test;
 
 #[RouteGroup("/admin/club")]
+#[Middleware(AuthorizationMiddleware::class)]
 class ClubController
 {
     #[Inject]

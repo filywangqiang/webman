@@ -85,7 +85,7 @@
 2. 只接受正数 `clubId`
 3. 自动按 `clubId` 切连接、切库、切集合
 4. 返回的是 `laravel/mongodb` 的 Eloquent Builder
-5. 根级 `id` 按默认语义映射到 Mongo `_id`
+5. 根级 `id` 是普通业务字段，`_id` 才是 Mongo 主键，两者没有别名关系
 6. `get()` 返回 Eloquent Collection，`first()` 返回 Model 或 `null`
 7. 可以继续使用 `save()` / `create()` / `update()` 等默认 Eloquent 持久化方法
 
@@ -122,7 +122,7 @@ class Member extends TenantMongoModel
 2. 固定走 `service + fitone`
 3. 集合名就是你定义的原始集合名
 4. 返回的是 `laravel/mongodb` 的 Eloquent Builder
-5. 根级 `id` 按默认语义映射到 Mongo `_id`
+5. 根级 `id` 是普通业务字段，`_id` 才是 Mongo 主键，两者没有别名关系
 
 你需要在子类里定义：
 
@@ -158,13 +158,9 @@ class ThirdAuthInfo extends SystemMongoModel
 
 ---
 
-## 5. 为什么现在根级 `id` 回到 laravel/mongodb 默认语义
+## 5. 为什么统一使用 `laravel/mongodb` 的 Eloquent Builder
 
-这是当前项目新的基础约定。
-
-原因是：当前项目已经把 Mongo 访问统一回收到 `laravel/mongodb` 的 Eloquent Builder。
-
-在这套默认语义里，根级 `id` 会映射到 Mongo `_id`。
+当前项目已经把 Mongo 访问统一收口到 `laravel/mongodb`（4.9）的 Eloquent Builder。
 
 这样做的好处是：
 
@@ -176,36 +172,31 @@ class ThirdAuthInfo extends SystemMongoModel
 
 1. `分表` 数据走 `TenantMongoModel + Eloquent Builder`
 2. `不分表` 数据走 `SystemMongoModel + Eloquent Builder`
-3. 两边都按默认的 `id/_id` 语义解释根级 `id`
 
 其中：
 
 1. `分表` 仍然保留了租户切连接、切库、切集合的能力
 2. `不分表` 仍然固定走 `service + fitone`
-3. 如果业务还保留历史业务主键，请显式使用对应字段名，不要再把它混用成根级 `id`
 
-如果你要查“历史业务字段 `id`”，请不要写：
+### 关于 `id` 字段
+
+`laravel/mongodb` 4.9 的 `primaryKey` 默认是 `_id`，**不会**把根级 `id` 自动别名到 `_id`。所以：
+
+1. `where('id', 123)` 查的就是文档里普通的 `id` 字段，**不是** `_id`
+2. `where('_id', $objectId)` 才是查 Mongo 主键
+3. 业务侧的整数主键直接用 `id` 字段查询即可，不需要绕开
+
+示例：
 
 ```php
-Member::query()->where('id', 123)->first();
-```
-
-因为这里的 `id` 会被 `laravel/mongodb` 当成 Mongo 根级 `_id`。
-
-当前项目应该改用显式入口：
-
-```php
-// 当前租户
+// 当前租户：按业务主键 id 查
 Member::query()->where('id', 123)->first();
 
-// 指定租户
+// 指定租户：按业务主键 id 查
 Member::forClub(2422)->where('id', 123)->first();
 
-// 系统库集合
+// 系统库集合：按业务主键 id 查
 Club::query()->where('id', 2422)->first();
-
-// 直接查第一条
-Member::forClub(2422)->where('id', 123)->first();
 
 // 多个业务 id
 Member::forClub(2422)->whereIn('id', [123, 456])->get();
@@ -802,20 +793,15 @@ Club::query()->where('id', 1)->update([
 
 当前项目里要这样理解：
 
-1. 不分表：根级 `id` 默认对应 Mongo `_id`
-2. 分表：根级 `id` 也默认对应 Mongo `_id`
-3. 旧的业务主键如果还存在，请显式使用自己的字段名
-
-也就是说：
-
-1. `where('id', '...')` 查的是根级 `_id` 的别名
-2. `get(['id', ...])` 取出来的根级 `id` 也是 `_id` 的别名
-3. 不分表走的是 `SystemMongoModel + Eloquent Builder`
-4. 分表走的是 `TenantMongoModel + Eloquent Builder`
+1. `laravel/mongodb` 4.9 的 `primaryKey` 是 `_id`，**不会**把 `id` 自动别名到 `_id`
+2. `where('id', 123)` 查的就是文档里普通的 `id` 字段
+3. `where('_id', $objectId)` 才是查 Mongo 主键
+4. 不分表走的是 `SystemMongoModel + Eloquent Builder`
+5. 分表走的是 `TenantMongoModel + Eloquent Builder`
 
 所以后续项目里可以统一记住一句话：
 
-根级 `id` 默认表示 Mongo `_id` 的别名。
+`id` 就是业务字段 `id`，和 Mongo 的 `_id` 没有别名关系。
 
 ## 15.6 分表模型现在也可以使用 `save()` / `create()`
 
