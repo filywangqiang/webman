@@ -19,7 +19,6 @@ use app\model\Card;
 use support\Redis;
 use Jisheng100\Snowflake\Snowflake;
 
-#[Middleware(ResolveClubTenantMiddleware::class)]
 #[RouteGroup('/clubs/{clubId}')]
 class MemberController
 {

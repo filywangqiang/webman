@@ -1,6 +1,6 @@
 services:
   webman:
-    build: .
+    image: webman-webman:v1
     container_name: docker-webman
     restart: unless-stopped
     depends_on:

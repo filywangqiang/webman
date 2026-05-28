@@ -38,7 +38,9 @@
     "tinywan/jwt": "^1.15",
     "webman/cache": "^2.1",
     "mongodb/mongodb": "^2.0",
-    "jisheng100/snowflake": "^1.0"
+    "jisheng100/snowflake": "^1.0",
+    "webman/limiter": "^2.2",
+    "casbin/webman-permission": "^2.4"
   },
   "suggest": {
     "ext-event": "For better performance. "
