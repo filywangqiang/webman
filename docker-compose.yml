@@ -1,6 +1,6 @@
 services:
   webman:
-    image: webman-webman:v1
+    image: registry.cn-hangzhou.aliyuncs.com/fitone/webman:v1
     container_name: docker-webman
     restart: unless-stopped
     depends_on:

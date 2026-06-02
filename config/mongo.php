@@ -12,6 +12,18 @@ $envInt = static function (string $key, int $default) use ($env): int {
     return is_numeric($value) ? (int) $value : $default;
 };
 
+$normalizeMongoDsn = static function (string $dsn): string {
+    $dsn = trim($dsn);
+    if ($dsn === '') {
+        return '';
+    }
+    if (!preg_match('#^mongodb(\+srv)?://#i', $dsn)) {
+        return 'mongodb://' . $dsn;
+    }
+
+    return $dsn;
+};
+
 $mongoClientOptions = [
     'maxPoolSize' => $envInt('MONGO_MAX_POOL_SIZE', 10),
     'minPoolSize' => $envInt('MONGO_MIN_POOL_SIZE', 0),
@@ -24,9 +36,9 @@ $mongoClientOptions = [
 $mongoConnection = static function (
     string $prefix,
     array $sharedOptions
-) use ($env): array {
+) use ($env, $normalizeMongoDsn): array {
     return [
-        'dsn' => (string) $env($prefix . '_DSN', ''),
+        'dsn' => $normalizeMongoDsn((string) $env($prefix . '_DSN', '')),
         'database' => (string) $env($prefix . '_DATABASE', 'fitone'),
         'options' => $sharedOptions,
     ];

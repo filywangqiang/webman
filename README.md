@@ -1,5 +1,14 @@
 # Webman Mongo 多租户开发手册
 
+## 安装步骤
+```shell
+docker login --username=lf_winter@aliyun.com registry.cn-hangzhou.aliyuncs.com
+#密码 huawenit.com.520
+
+docker-compose up -d 
+
+cp .env.example .env
+```
 ## 1. 文档目标
 
 这份文档是给刚接手当前 `webman` 项目的同学看的。

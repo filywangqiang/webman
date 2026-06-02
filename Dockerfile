@@ -58,6 +58,11 @@ RUN pie install mongodb/mongodb-extension
 RUN pie install swoole/swoole
 
 # ============================================
+# 5️⃣ 安装 redis 扩展
+# ============================================
+RUN pie install phpredis/phpredis
+
+# ============================================
 # 6️⃣ 清理编译依赖（大幅瘦身）
 # ============================================
 RUN apk del .build-deps
