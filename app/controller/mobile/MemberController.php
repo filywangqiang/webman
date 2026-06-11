@@ -1,25 +1,22 @@
 <?php
 
-namespace app\controller;
+namespace app\controller\mobile;
 
-use app\middleware\ResolveClubTenantMiddleware;
-use app\model\Account;
 use app\model\Member;
 use app\tenant\SplitClubMongoResolver;
 use app\tenant\TenantContext;
-use app\tenant\TenantMongo;
-use support\annotation\Middleware;
 use support\annotation\route\Get;
 use support\annotation\route\Post;
 use support\annotation\route\RouteGroup;
-use support\Log;
 use support\Request;
 use support\Response;
 use app\model\Card;
-use support\Redis;
-use Jisheng100\Snowflake\Snowflake;
+use support\annotation\Middleware;
+use app\middleware\MobileMiddleware;
 
-#[RouteGroup('/clubs/{clubId}')]
+
+#[Middleware(MobileMiddleware::class)]
+#[RouteGroup('/mobile/{clubId}')]
 class MemberController
 {
     #[Get('/members')]
@@ -44,30 +41,6 @@ class MemberController
         ]);
     }
 
-    #[Get('/cross-tenant')]
-    public function crossTenant(Request $request): Response
-    {
-        $limit = $this->resolveLimit($request);
-        $targetClubId = $request->input('targetClubId');
-        $targetMembers = TenantMongo::magicModel('member', $targetClubId);
-
-        $currentRows = Member::query()
-            ->limit($limit)
-            ->get()
-            ->map(static fn($row) => self::onlyRawAttributes($row->getAttributes(), ['id', 'realname', 'phone', 'gender']))
-            ->all();
-        $targetRows = $targetMembers->query()
-            ->limit($limit)
-            ->get()
-            ->map(static fn($row) => self::onlyRawAttributes($row->getAttributes(), ['id', 'realname', 'phone', 'gender']))
-            ->all();
-
-        return json([
-            'currentRows' => $currentRows,
-            'targetRows' => $targetRows,
-        ]);
-    }
-
     private function resolveLimit(Request $request): int
     {
         $limit = (int) $request->input('limit', 20);
@@ -76,18 +49,6 @@ class MemberController
         }
 
         return min($limit, 100);
-    }
-
-    private static function onlyRawAttributes(array $attributes, array $columns): array
-    {
-        $picked = [];
-        foreach ($columns as $column) {
-            if (array_key_exists($column, $attributes)) {
-                $picked[$column] = $attributes[$column];
-            }
-        }
-
-        return $picked;
     }
 
 
@@ -117,11 +78,13 @@ class MemberController
     #[Get('/getList')]
     public function getList(Request $request): Response
     {
-        $id = Snowflake::instance()->generateId();
-        Log::info("hello world");
+        $pageIndex = $request->input('pageIndex', 1);
+        $pageSize = $request->input('pageSize', 20);
         $member = Member::query()
+            ->where('category', '!=', 4)
             ->with(['card:id,memberId,title,days,category,count,money,insertTime,cType'])
-            ->limit(20)
+            ->limit($pageSize)
+            ->offset(($pageIndex - 1) * $pageSize)
             ->orderBy('id', 'desc')
             ->get(['id', 'userId', 'realname', 'category', 'realavatar', 'phone', 'gender']);
         if (!$member) {
@@ -134,8 +97,7 @@ class MemberController
         return json([
             'code' => 0,
             'msg' => 'success',
-            'data' => $member->toArray(),
-            'id' => $id
+            'data' => $member->toArray()
         ]);
     }
 
@@ -144,7 +106,7 @@ class MemberController
     {
         $pageIndex = $request->input('pageIndex', 1);
         $pageSize = $request->input('pageSize', 20);
-        $card = Card::query()
+        $card = Card::forClub(2423)
             ->with(['cardType:id,title'])
             ->with(['record:insertTime,sType,amount,cardId'])
             ->limit($pageSize)

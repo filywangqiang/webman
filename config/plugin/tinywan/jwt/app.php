@@ -1,5 +1,6 @@
 <?php
 use app\model\User;
+use app\model\Account;
 return [
     'enable' => true,
     'jwt' => [
@@ -44,9 +45,9 @@ return [
 
         /** 用户信息模型 */
         'user_model' => function ($uid) {
-            return User::query()
+            return Account::query()
                 ->where('id', $uid)
-                ->first(['id', 'username', 'password', 'salt', 'nickname']);
+                ->first(['id', 'nickname', 'phone', 'clubId']);
         },
 
         /** 是否支持 get 请求获取令牌 */

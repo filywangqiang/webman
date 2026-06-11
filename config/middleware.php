@@ -14,6 +14,6 @@
 
 return [
     '' => [
-        app\middleware\ResolveClubTenantMiddleware::class,
+        app\middleware\MobileMiddleware::class,
     ],
 ];

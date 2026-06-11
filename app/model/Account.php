@@ -17,6 +17,10 @@ class Account extends SystemMongoModel
 
     protected ?string $runtimeDatabaseName = 'account';
 
+    protected $fillable = ['id', 'nickname', 'phone', 'clubId'];
+
+    protected $hidden = ['_fulltext'];
+
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'userId', 'id');
